@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trivia por Equipos — Preguntas Aleatorias por Categorías</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen m-0 p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+          Proporcionador de Preguntas
+        </h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Preguntas aleatorias por categorías, sin repeticiones y con marcador por equipos.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-add-question-modal"
+          type="button"
+          class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
+        >
+          + Añadir pregunta
+        </button>
+        <button
+          id="btn-open-setup"
+          type="button"
+          class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
+        >
+          Configurar / Reiniciar
+        </button>
+      </div>
+    </header>
+
+    <!-- SETUP VIEW -->
+    <section id="setup-view" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6 space-y-6 animate-fade-in">
+      <div class="space-y-1">
+        <h2 class="text-lg font-semibold text-[var(--foreground)]">Configuración de la partida</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Define los equipos participantes y el límite de preguntas sin repetición antes de comenzar.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Equipos -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-medium text-[var(--foreground)]">Equipos participantes</label>
+            <button
+              id="btn-add-team-setup"
+              type="button"
+              class="text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition cursor-pointer"
+            >
+              + Añadir equipo
+            </button>
+          </div>
+          <div id="setup-teams-list" class="space-y-2"></div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Puedes tener entre 1 y 8 equipos. Sus nombres se pueden editar aquí.
+          </p>
+        </div>
+
+        <!-- Límite de preguntas y categorías -->
+        <div class="space-y-4">
+          <div class="space-y-2">
+            <label class="text-sm font-medium text-[var(--foreground)] block">
+              Límite de preguntas sin repetición
+            </label>
+            <div class="space-y-2">
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-[var(--border)] cursor-pointer hover:bg-[var(--secondary)]/40 transition">
+                <input type="radio" name="limit-mode" value="all" checked class="mt-0.5 accent-[var(--primary)]" />
+                <div>
+                  <div class="text-sm font-medium text-[var(--foreground)]">Todas las preguntas disponibles</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">No se repite ninguna hasta terminar todas las preguntas de cada categoría.</div>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-[var(--border)] cursor-pointer hover:bg-[var(--secondary)]/40 transition">
+                <input type="radio" name="limit-mode" value="per-category" class="mt-0.5 accent-[var(--primary)]" />
+                <div class="flex-1 space-y-2">
+                  <div>
+                    <div class="text-sm font-medium text-[var(--foreground)]">Máximo por categoría</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Indica cuántas preguntas sin repetir se jugarán como máximo en cada categoría.</div>
+                  </div>
+                  <div id="per-category-input-wrap" class="hidden items-center gap-2">
+                    <input
+                      id="input-max-per-category"
+                      type="number"
+                      min="1"
+                      max="50"
+                      value="5"
+                      class="w-20 px-2.5 py-1 text-sm rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] tabular-nums"
+                    />
+                    <span class="text-xs text-[var(--muted-foreground)]">preguntas por categoría</span>
+                  </div>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-[var(--border)] cursor-pointer hover:bg-[var(--secondary)]/40 transition">
+                <input type="radio" name="limit-mode" value="total" class="mt-0.5 accent-[var(--primary)]" />
+                <div class="flex-1 space-y-2">
+                  <div>
+                    <div class="text-sm font-medium text-[var(--foreground)]">Máximo total de la partida</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">La partida finaliza al alcanzar este número total de preguntas sin repetir.</div>
+                  </div>
+                  <div id="total-input-wrap" class="hidden items-center gap-2">
+                    <input
+                      id="input-max-total"
+                      type="number"
+                      min="1"
+                      max="200"
+                      value="15"
+                      class="w-20 px-2.5 py-1 text-sm rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] tabular-nums"
+                    />
+                    <span class="text-xs text-[var(--muted-foreground)]">preguntas en total</span>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-medium text-[var(--foreground)]">Categorías activas</span>
+              <button
+                id="btn-toggle-all-cats"
+                type="button"
+                class="text-xs text-[var(--link)] hover:underline cursor-pointer"
+              >
+                Seleccionar todas
+              </button>
+            </div>
+            <div id="setup-categories-list" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div id="setup-summary" class="text-xs text-[var(--muted-foreground)]"></div>
+        <button
+          id="btn-start-game"
+          type="button"
+          class="px-5 py-2.5 text-sm font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer"
+        >
+          Comenzar partida
+        </button>
+      </div>
+    </section>
+
+    <!-- GAME VIEW -->
+    <main id="game-view" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+      <!-- Left/Main Column: Categories + Question Card -->
+      <div class="lg:col-span-2 space-y-4">
+
+        <!-- Category Selector & Progress -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Elige una categoría para sacar pregunta
+            </span>
+            <span id="global-progress" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]"></span>
+          </div>
+
+          <div id="category-buttons" class="flex flex-wrap gap-2"></div>
+
+          <div class="pt-1">
+            <button
+              id="btn-random-any"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2 text-sm font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Pregunta aleatoria (cualquier categoría disponible)
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Question Card -->
+        <div id="question-card" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6 min-h-[260px] flex flex-col justify-between space-y-5">
+          <!-- Empty state before first draw -->
+          <div id="question-empty" class="my-auto text-center py-8 space-y-2">
+            <p class="text-base font-medium text-[var(--foreground)]">
+              Listo para empezar
+            </p>
+            <p class="text-sm text-[var(--muted-foreground)]">
+              Selecciona una categoría arriba o pulsa «Pregunta aleatoria» para mostrar la primera pregunta.
+            </p>
+          </div>
+
+          <!-- Active question state -->
+          <div id="question-active" class="hidden space-y-5 animate-fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="q-category-badge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+              <span id="q-counter" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]"></span>
+            </div>
+
+            <p id="q-text" class="text-lg sm:text-xl font-semibold leading-snug text-[var(--foreground)]"></p>
+
+            <!-- Answer Box -->
+            <div id="answer-container" class="hidden rounded-lg border border-[var(--border)] bg-[var(--content)] p-4 space-y-3 animate-fade-in">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">
+                  Respuesta correcta
+                </span>
+              </div>
+              <p id="q-answer" class="text-base sm:text-lg font-bold text-[var(--foreground)]"></p>
+
+              <!-- Quick award to team -->
+              <div class="pt-2 border-t border-[var(--border)] space-y-2">
+                <span class="text-xs text-[var(--muted-foreground)] block">
+                  Sumar +1 punto al equipo que acertó:
+                </span>
+                <div id="quick-award-buttons" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)]">
+              <button
+                id="btn-show-answer"
+                type="button"
+                class="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer"
+              >
+                Mostrar respuesta
+              </button>
+
+              <button
+                id="btn-next-same-cat"
+                type="button"
+                class="hidden px-4 py-2 text-sm font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
+              >
+                Otra de esta categoría
+              </button>
+            </div>
+          </div>
+
+          <!-- Game Finished State -->
+          <div id="game-finished" class="hidden my-auto text-center py-6 space-y-4 animate-fade-in">
+            <div class="space-y-1">
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                Partida completada
+              </span>
+              <h3 class="text-xl font-bold text-[var(--foreground)] pt-1">
+                ¡Se han completado todas las preguntas!
+              </h3>
+              <p id="finished-reason" class="text-sm text-[var(--muted-foreground)]"></p>
+            </div>
+
+            <div id="podium-box" class="max-w-md mx-auto bg-[var(--content)] border border-[var(--border)] rounded-lg p-4 space-y-2 text-left"></div>
+
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button
+                id="btn-play-again-same"
+                type="button"
+                class="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer"
+              >
+                Jugar de nuevo (mismos ajustes)
+              </button>
+              <button
+                id="btn-back-to-setup"
+                type="button"
+                class="px-4 py-2 text-sm font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
+              >
+                Cambiar configuración
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Team Scoreboard -->
+      <aside class="space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Puntuación por equipos
+            </h2>
+            <button
+              id="btn-reset-scores"
+              type="button"
+              class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline cursor-pointer"
+            >
+              Poner a 0
+            </button>
+          </div>
+
+          <div id="scoreboard-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- History / Log -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Últimas preguntas jugadas
+            </h2>
+            <span id="history-count" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">0</span>
+          </div>
+          <ul id="history-list" class="space-y-1.5 text-xs text-[var(--muted-foreground)] max-h-48 overflow-y-auto">
+            <li class="italic">Aún no se han jugado preguntas.</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <!-- MODAL: Añadir Pregunta Personalizada -->
+    <div id="modal-add-question" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-5 space-y-4 shadow-xl animate-fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold text-[var(--foreground)]">Añadir pregunta al banco</h3>
+          <button id="btn-close-modal" type="button" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+
+        <form id="form-add-question" class="space-y-3">
+          <div class="space-y-1">
+            <label for="new-q-cat" class="text-xs font-medium text-[var(--foreground)]">Categoría</label>
+            <select id="new-q-cat" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></select>
+          </div>
+          <div class="space-y-1">
+            <label for="new-q-text" class="text-xs font-medium text-[var(--foreground)]">Pregunta</label>
+            <textarea id="new-q-text" rows="2" required placeholder="Escribe la pregunta..." class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></textarea>
+          </div>
+          <div class="space-y-1">
+            <label for="new-q-answer" class="text-xs font-medium text-[var(--foreground)]">Respuesta</label>
+            <input id="new-q-answer" type="text" required placeholder="Escribe la respuesta correcta..." class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="btn-cancel-modal" type="button" class="px-3 py-1.5 text-sm rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="px-4 py-1.5 text-sm font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Guardar pregunta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- Banco inicial de preguntas por categorías ---
+    const INITIAL_BANK = {
+      "Historia": [
+        { q: "¿En qué año llegó Cristóbal Colón a América?", a: "En 1492." },
+        { q: "¿Qué civilización antigua construyó Machu Picchu?", a: "Los incas." },
+        { q: "¿En qué año cayó el Muro de Berlín?", a: "En 1989." },
+        { q: "¿Quién fue la primera mujer en ganar un Premio Nobel?", a: "Marie Curie (en Física, 1903)." },
+        { q: "¿Qué imperio fue gobernado por Julio César como dictador perpetuo?", a: "La República Romana (Roma)." },
+        { q: "¿En qué ciudad comenzó la Revolución Industrial en el siglo XVIII?", a: "En Gran Bretaña (principalmente en Inglaterra)." },
+        { q: "¿Quién fue el primer presidente de los Estados Unidos?", a: "George Washington." },
+        { q: "¿En qué año terminó la Segunda Guerra Mundial?", a: "En 1945." },
+        { q: "¿Qué antigua maravilla del mundo se encontraba en Alejandría?", a: "El Faro de Alejandría." },
+        { q: "¿Qué tratado puso fin oficialmente a la Primera Guerra Mundial en 1919?", a: "El Tratado de Versalles." }
+      ],
+      "Ciencia": [
+        { q: "¿Cuál es el elemento químico con símbolo Au?", a: "El oro." },
+        { q: "¿Qué planeta del sistema solar es conocido como el planeta rojo?", a: "Marte." },
+        { q: "¿Cuál es la fórmula química del agua?", a: "H₂O." },
+        { q: "¿Qué órgano del cuerpo humano produce la insulina?", a: "El páncreas." },
+        { q: "¿Cuál es la velocidad aproximada de la luz en el vacío?", a: "300 000 km/s (299 792 km/s)." },
+        { q: "¿Qué gas es el más abundante en la atmósfera terrestre?", a: "El nitrógeno (aproximadamente 78%)." },
+        { q: "¿Cuántos huesos tiene aproximadamente el cuerpo humano adulto?", a: "206 huesos." },
+        { q: "¿Qué científico formuló las leyes del movimiento y la gravitación universal?", a: "Isaac Newton." },
+        { q: "¿Cuál es el metal líquido a temperatura ambiente?", a: "El mercurio." },
+        { q: "¿Qué orgánulo celular es conocido como la central energética de la célula?", a: "La mitocondria." }
+      ],
+      "Geografía": [
+        { q: "¿Cuál es el río más largo de América del Sur?", a: "El río Amazonas." },
+        { q: "¿Cuál es la capital de Australia?", a: "Canberra." },
+        { q: "¿En qué continente se encuentra el desierto del Sahara?", a: "En África." },
+        { q: "¿Cuál es el océano más grande y profundo de la Tierra?", a: "El océano Pacífico." },
+        { q: "¿Qué cordillera separa Europa de Asia?", a: "Los montes Urales." },
+        { q: "¿Cuál es el país con mayor población del mundo?", a: "La India." },
+        { q: "¿En qué país se encuentra la ciudad de Kioto?", a: "En Japón." },
+        { q: "¿Cuál es la montaña más alta del mundo sobre el nivel del mar?", a: "El monte Everest (8848 m)." },
+        { q: "¿Qué estrecho separa España de Marruecos?", a: "El estrecho de Gibraltar." },
+        { q: "¿Cuál es la capital de Canadá?", a: "Ottawa." }
+      ],
+      "Arte y Literatura": [
+        { q: "¿Quién escribió «Don Quijote de la Mancha»?", a: "Miguel de Cervantes." },
+        { q: "¿Quién pintó «La noche estrellada»?", a: "Vincent van Gogh." },
+        { q: "¿Qué autor colombiano escribió «Cien años de soledad»?", a: "Gabriel García Márquez." },
+        { q: "¿En qué museo de París se exhibe «La Gioconda» (Mona Lisa)?", a: "En el Museo del Louvre." },
+        { q: "¿Quién compuso la «Novena Sinfonía»?", a: "Ludwig van Beethoven." },
+        { q: "¿Quién escribió la tragedia «Romeo y Julieta»?", a: "William Shakespeare." },
+        { q: "¿Qué escultor renacentista creó el «David» de mármol en Florencia?", a: "Miguel Ángel Buonarroti." },
+        { q: "¿Quién pintó el mural «Guernica»?", a: "Pablo Picasso." },
+        { q: "¿Qué poeta chileno ganó el Premio Nobel de Literatura en 1971?", a: "Pablo Neruda." },
+        { q: "¿Cuál es el nombre del protagonista de «La Odisea» de Homero?", a: "Odiseo (Ulises)." }
+      ],
+      "Deportes": [
+        { q: "¿Cada cuántos años se celebran los Juegos Olímpicos de Verano?", a: "Cada 4 años." },
+        { q: "¿Qué selección nacional ganó la Copa Mundial de la FIFA 2022?", a: "Argentina." },
+        { q: "¿Cuántos jugadores por equipo hay en la cancha en un partido de baloncesto?", a: "5 jugadores." },
+        { q: "¿En qué deporte destacó Michael Phelps con 28 medallas olímpicas?", a: "Natación." },
+        { q: "¿Cuál es el único país que ha participado en todas las Copas Mundiales de Fútbol?", a: "Brasil." },
+        { q: "¿En qué ciudad se disputó el torneo de tenis de Wimbledon?", a: "En Londres (Reino Unido)." },
+        { q: "¿Cuánto dura un partido reglamentario de fútbol sin prórroga?", a: "90 minutos (dos tiempos de 45)." },
+        { q: "¿Qué tenista español es conocido por sus múltiples títulos en Roland Garros?", a: "Rafael Nadal." },
+        { q: "¿En qué deporte se utiliza el término «strike» y «home run»?", a: "En el béisbol." },
+        { q: "¿Cuántos puntos vale un tiro libre encestado en baloncesto?", a: "1 punto." }
+      ],
+      "Tecnología y Cine": [
+        { q: "¿Qué significan las siglas HTML?", a: "HyperText Markup Language (Lenguaje de Marcado de Hipertexto)." },
+        { q: "¿Quién dirigió la película «Jurassic Park» (1993)?", a: "Steven Spielberg." },
+        { q: "¿Cuál es el sistema operativo móvil desarrollado por Google?", a: "Android." },
+        { q: "¿Qué película animada de Pixar trata sobre los juguetes de Andy?", a: "Toy Story." },
+        { q: "¿En qué año se lanzó el primer iPhone?", a: "En 2007." },
+        { q: "¿Quién interpretó a Neo en la película «The Matrix»?", a: "Keanu Reeves." },
+        { q: "¿Qué protocolo se usa habitualmente para transferir páginas web de forma segura?", a: "HTTPS." },
+        { q: "¿Qué estudio de animación japonés creó «El viaje de Chihiro»?", a: "Studio Ghibli." },
+        { q: "¿Cómo se llama el lenguaje de programación creado por Guido van Rossum?", a: "Python." },
+        { q: "¿Qué director creó la trilogía cinematográfica de «El Señor de los Anillos»?", a: "Peter Jackson." }
+      ]
+    };
+
+    // --- Estado global ---
+    let questionBank = {};
+    for (const [cat, items] of Object.entries(INITIAL_BANK)) {
+      questionBank[cat] = items.map((item, idx) => ({
+        id: `${cat}__${idx}`,
+        category: cat,
+        q: item.q,
+        a: item.a
+      }));
+    }
+
+    const state = {
+      teams: [
+        { id: 1, name: "Equipo A", score: 0 },
+        { id: 2, name: "Equipo B", score: 0 }
+      ],
+      nextTeamId: 3,
+      activeCategories: Object.keys(questionBank),
+      limitMode: "all", // "all" | "per-category" | "total"
+      maxPerCategory: 5,
+      maxTotal: 15,
+
+      // Estado de la partida en curso
+      usedIds: new Set(),
+      usedPerCategory: {}, // { [cat]: number }
+      totalDrawn: 0,
+      currentQuestion: null,
+      answerRevealed: false,
+      history: [] // [{ category, q }]
+    };
+
+    // --- Referencias DOM ---
+    const setupView = document.getElementById("setup-view");
+    const gameView = document.getElementById("game-view");
+
+    const setupTeamsList = document.getElementById("setup-teams-list");
+    const btnAddTeamSetup = document.getElementById("btn-add-team-setup");
+    const setupCategoriesList = document.getElementById("setup-categories-list");
+    const btnToggleAllCats = document.getElementById("btn-toggle-all-cats");
+    const setupSummary = document.getElementById("setup-summary");
+    const btnStartGame = document.getElementById("btn-start-game");
+    const btnOpenSetup = document.getElementById("btn-open-setup");
+
+    const perCatWrap = document.getElementById("per-category-input-wrap");
+    const totalWrap = document.getElementById("total-input-wrap");
+    const inputMaxPerCat = document.getElementById("input-max-per-category");
+    const inputMaxTotal = document.getElementById("input-max-total");
+
+    const categoryButtons = document.getElementById("category-buttons");
+    const btnRandomAny = document.getElementById("btn-random-any");
+    const globalProgress = document.getElementById("global-progress");
+
+    const questionEmpty = document.getElementById("question-empty");
+    const questionActive = document.getElementById("question-active");
+    const gameFinished = document.getElementById("game-finished");
+    const qCategoryBadge = document.getElementById("q-category-badge");
+    const qCounter = document.getElementById("q-counter");
+    const qText = document.getElementById("q-text");
+    const answerContainer = document.getElementById("answer-container");
+    const qAnswer = document.getElementById("q-answer");
+    const quickAwardButtons = document.getElementById("quick-award-buttons");
+    const btnShowAnswer = document.getElementById("btn-show-answer");
+    const btnNextSameCat = document.getElementById("btn-next-same-cat");
+
+    const finishedReason = document.getElementById("finished-reason");
+    const podiumBox = document.getElementById("podium-box");
+    const btnPlayAgainSame = document.getElementById("btn-play-again-same");
+    const btnBackToSetup = document.getElementById("btn-back-to-setup");
+
+    const scoreboardList = document.getElementById("scoreboard-list");
+    const btnResetScores = document.getElementById("btn-reset-scores");
+    const historyList = document.getElementById("history-list");
+    const historyCount = document.getElementById("history-count");
+
+    // Modal añadir pregunta
+    const modalAdd = document.getElementById("modal-add-question");
+    const btnOpenAddModal = document.getElementById("btn-add-question-modal");
+    const btnCloseModal = document.getElementById("btn-close-modal");
+    const btnCancelModal = document.getElementById("btn-cancel-modal");
+    const formAddQuestion = document.getElementById("form-add-question");
+    const newQCat = document.getElementById("new-q-cat");
+    const newQText = document.getElementById("new-q-text");
+    const newQAnswer = document.getElementById("new-q-answer");
+
+    // --- Funciones auxiliares ---
+    function getCategoryLimit(cat) {
+      const availableInBank = questionBank[cat].length;
+      if (state.limitMode === "per-category") {
+        return Math.min(state.maxPerCategory, availableInBank);
+      }
+      return availableInBank;
+    }
+
+    function getRemainingInCategory(cat) {
+      if (state.limitMode === "total" && state.totalDrawn >= state.maxTotal) {
+        return 0;
+      }
+      const usedCount = state.usedPerCategory[cat] || 0;
+      const catLimit = getCategoryLimit(cat);
+      const remainingByLimit = Math.max(0, catLimit - usedCount);
+      const unasked = questionBank[cat].filter(item => !state.usedIds.has(item.id)).length;
+      return Math.min(remainingByLimit, unasked);
+    }
+
+    function getTotalPlannedQuestions() {
+      const sumByCats = state.activeCategories.reduce((acc, cat) => acc + getCategoryLimit(cat), 0);
+      if (state.limitMode === "total") {
+        return Math.min(state.maxTotal, sumByCats);
+      }
+      return sumByCats;
+    }
+
+    function isGameExhausted() {
+      if (state.limitMode === "total" && state.totalDrawn >= getTotalPlannedQuestions()) {
+        return true;
+      }
+      return state.activeCategories.every(cat => getRemainingInCategory(cat) === 0);
+    }
+
+    // --- Render Setup ---
+    function renderSetupTeams() {
+      setupTeamsList.innerHTML = "";
+      state.teams.forEach((team, index) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = team.name;
+        input.placeholder = `Equipo ${index + 1}`;
+        input.className = "flex-1 px-3 py-1.5 text-sm rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]";
+        input.addEventListener("input", (e) => {
+          team.name = e.target.value.trim() || `Equipo ${index + 1}`;
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "Quitar";
+        delBtn.disabled = state.teams.length <= 1;
+        delBtn.className = "px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed";
+        delBtn.addEventListener("click", () => {
+          if (state.teams.length > 1) {
+            state.teams = state.teams.filter(t => t.id !== team.id);
+            renderSetupTeams();
+          }
+        });
+
+        row.appendChild(input);
+        row.appendChild(delBtn);
+        setupTeamsList.appendChild(row);
+      });
+      btnAddTeamSetup.disabled = state.teams.length >= 8;
+    }
+
+    function renderSetupCategories() {
+      setupCategoriesList.innerHTML = "";
+      Object.keys(questionBank).forEach(cat => {
+        const isSelected = state.activeCategories.includes(cat);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isSelected
+          ? "px-3 py-1.5 text-xs font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer"
+          : "px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer";
+        btn.textContent = `${cat} (${questionBank[cat].length})`;
+        btn.addEventListener("click", () => {
+          if (isSelected) {
+            if (state.activeCategories.length > 1) {
+              state.activeCategories = state.activeCategories.filter(c => c !== cat);
+            }
+          } else {
+            state.activeCategories.push(cat);
+          }
+          renderSetupCategories();
+          updateSetupSummary();
+        });
+        setupCategoriesList.appendChild(btn);
+      });
+    }
+
+    function updateSetupSummary() {
+      const totalPlanned = getTotalPlannedQuestions();
+      setupSummary.textContent = `${state.activeCategories.length} categoría(s) activa(s) · Hasta ${totalPlanned} pregunta(s) sin repetir.`;
+    }
+
+    // --- Iniciar / Reiniciar Partida ---
+    function startRound(resetScores = true) {
+      state.usedIds = new Set();
+      state.usedPerCategory = {};
+      state.activeCategories.forEach(c => { state.usedPerCategory[c] = 0; });
+      state.totalDrawn = 0;
+      state.currentQuestion = null;
+      state.answerRevealed = false;
+      state.history = [];
+
+      if (resetScores) {
+        state.teams.forEach(t => { t.score = 0; });
+      }
+
+      setupView.classList.add("hidden");
+      gameView.classList.remove("hidden");
+
+      questionEmpty.classList.remove("hidden");
+      questionActive.classList.add("hidden");
+      gameFinished.classList.add("hidden");
+
+      renderGameUI();
+    }
+
+    // --- Sacar Pregunta Aleatoria Sin Repetición ---
+    function drawQuestion(categoryOrNull) {
+      if (isGameExhausted()) {
+        showGameFinished();
+        return;
+      }
+
+      let targetCategory = categoryOrNull;
+
+      if (!targetCategory) {
+        const availableCats = state.activeCategories.filter(c => getRemainingInCategory(c) > 0);
+        if (availableCats.length === 0) {
+          showGameFinished();
+          return;
+        }
+        targetCategory = availableCats[Math.floor(Math.random() * availableCats.length)];
+      } else {
+        if (getRemainingInCategory(targetCategory) === 0) {
+          return;
+        }
+      }
+
+      const pool = questionBank[targetCategory].filter(item => !state.usedIds.has(item.id));
+      if (pool.length === 0) {
+        showGameFinished();
+        return;
+      }
+
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      state.usedIds.add(picked.id);
+      state.usedPerCategory[targetCategory] = (state.usedPerCategory[targetCategory] || 0) + 1;
+      state.totalDrawn += 1;
+      state.currentQuestion = picked;
+      state.answerRevealed = false;
+      state.history.unshift({ category: picked.category, q: picked.q });
+
+      renderGameUI();
+    }
+
+    function revealAnswer() {
+      if (!state.currentQuestion) return;
+      state.answerRevealed = true;
+      renderQuestionCard();
+    }
+
+    function awardPoint(teamId, delta) {
+      const team = state.teams.find(t => t.id === teamId);
+      if (!team) return;
+      team.score = Math.max(0, team.score + delta);
+      renderScoreboard();
+      renderQuickAwardButtons();
+    }
+
+    // --- Render Game UI ---
+    function renderGameUI() {
+      renderCategoryButtons();
+      renderQuestionCard();
+      renderScoreboard();
+      renderHistory();
+    }
+
+    function renderCategoryButtons() {
+      categoryButtons.innerHTML = "";
+      const totalPlanned = getTotalPlannedQuestions();
+      globalProgress.textContent = `Jugadas: ${state.totalDrawn} / ${totalPlanned}`;
+
+      state.activeCategories.forEach(cat => {
+        const used = state.usedPerCategory[cat] || 0;
+        const limit = getCategoryLimit(cat);
+        const remaining = getRemainingInCategory(cat);
+        const isCurrent = state.currentQuestion && state.currentQuestion.category === cat;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = remaining === 0;
+        btn.className = remaining === 0
+          ? "px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-45 cursor-not-allowed"
+          : isCurrent
+            ? "px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer transition"
+            : "px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer transition";
+
+        const labelText = state.limitMode === "total"
+          ? `${cat} (${remaining} disp.)`
+          : `${cat} (${used}/${limit})`;
+
+        btn.textContent = remaining === 0 ? `${cat} · Completa` : labelText;
+        btn.addEventListener("click", () => drawQuestion(cat));
+        categoryButtons.appendChild(btn);
+      });
+
+      const exhausted = isGameExhausted();
+      btnRandomAny.disabled = exhausted;
+    }
+
+    function renderQuestionCard() {
+      if (isGameExhausted() && !state.currentQuestion) {
+        showGameFinished();
+        return;
+      }
+
+      if (!state.currentQuestion) {
+        questionEmpty.classList.remove("hidden");
+        questionActive.classList.add("hidden");
+        gameFinished.classList.add("hidden");
+        return;
+      }
+
+      questionEmpty.classList.add("hidden");
+      gameFinished.classList.add("hidden");
+      questionActive.classList.remove("hidden");
+
+      const q = state.currentQuestion;
+      const usedInCat = state.usedPerCategory[q.category] || 0;
+      const limitInCat = getCategoryLimit(q.category);
+
+      qCategoryBadge.textContent = q.category;
+      qCounter.textContent = state.limitMode === "total"
+        ? `Pregunta #${state.totalDrawn} de ${getTotalPlannedQuestions()}`
+        : `Pregunta #${state.totalDrawn} · ${usedInCat}/${limitInCat} en ${q.category}`;
+
+      qText.textContent = q.q;
+      qAnswer.textContent = q.a;
+
+      if (state.answerRevealed) {
+        answerContainer.classList.remove("hidden");
+        btnShowAnswer.classList.add("hidden");
+        renderQuickAwardButtons();
+      } else {
+        answerContainer.classList.add("hidden");
+        btnShowAnswer.classList.remove("hidden");
+      }
+
+      const remainingSameCat = getRemainingInCategory(q.category);
+      if (remainingSameCat > 0) {
+        btnNextSameCat.classList.remove("hidden");
+        btnNextSameCat.textContent = `Otra de ${q.category} (${remainingSameCat})`;
+      } else {
+        btnNextSameCat.classList.add("hidden");
+      }
+    }
+
+    function renderQuickAwardButtons() {
+      quickAwardButtons.innerHTML = "";
+      state.teams.forEach(team => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer";
+        btn.textContent = `+1 ${team.name}`;
+        btn.addEventListener("click", () => {
+          awardPoint(team.id, 1);
+          if (isGameExhausted()) {
+            showGameFinished();
+          }
+        });
+        quickAwardButtons.appendChild(btn);
+      });
+
+      if (isGameExhausted()) {
+        const finishBtn = document.createElement("button");
+        finishBtn.type = "button";
+        finishBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition cursor-pointer";
+        finishBtn.textContent = "Ver resultado final";
+        finishBtn.addEventListener("click", showGameFinished);
+        quickAwardButtons.appendChild(finishBtn);
+      }
+    }
+
+    function showGameFinished() {
+      questionEmpty.classList.add("hidden");
+      questionActive.classList.add("hidden");
+      gameFinished.classList.remove("hidden");
+
+      if (state.limitMode === "total") {
+        finishedReason.textContent = `Se alcanzó el límite configurado de ${getTotalPlannedQuestions()} preguntas sin repetición.`;
+      } else if (state.limitMode === "per-category") {
+        finishedReason.textContent = `Se completó el máximo de ${state.maxPerCategory} preguntas por categoría sin repeticiones.`;
+      } else {
+        finishedReason.textContent = `Se agotaron todas las preguntas disponibles sin repetir ninguna.`;
+      }
+
+      const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+      const topScore = sorted[0]?.score ?? 0;
+
+      podiumBox.innerHTML = "";
+      sorted.forEach((team, idx) => {
+        const isWinner = team.score === topScore && topScore > 0;
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between py-1.5 px-2 rounded-md " + (isWinner ? "bg-[var(--secondary)] font-semibold" : "");
+        row.innerHTML = `
+          <span class="text-sm text-[var(--foreground)]">${idx + 1}. ${escapeHtml(team.name)} ${isWinner ? "★" : ""}</span>
+          <span class="text-sm font-mono tabular-nums text-[var(--foreground)]">${team.score} pts</span>
+        `;
+        podiumBox.appendChild(row);
+      });
+    }
+
+    function renderScoreboard() {
+      scoreboardList.innerHTML = "";
+      const maxScore = Math.max(...state.teams.map(t => t.score), 0);
+
+      state.teams.forEach(team => {
+        const isLeader = team.score === maxScore && maxScore > 0;
+        const card = document.createElement("div");
+        card.className = `flex items-center justify-between gap-2 p-2.5 rounded-lg border ${
+          isLeader ? "border-[var(--primary)] bg-[var(--secondary)]/50" : "border-[var(--border)] bg-[var(--background)]"
+        }`;
+
+        const nameWrap = document.createElement("div");
+        nameWrap.className = "min-w-0 flex-1";
+        nameWrap.innerHTML = `
+          <div class="text-sm font-semibold text-[var(--foreground)] truncate">
+            ${escapeHtml(team.name)} ${isLeader ? '<span class="text-xs text-[var(--primary)]">★</span>' : ""}
+          </div>
+        `;
+
+        const controls = document.createElement("div");
+        controls.className = "flex items-center gap-1.5 shrink-0";
+
+        const btnMinus = document.createElement("button");
+        btnMinus.type = "button";
+        btnMinus.textContent = "−";
+        btnMinus.ariaLabel = `Restar punto a ${team.name}`;
+        btnMinus.className = "w-7 h-7 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] text-sm font-bold cursor-pointer";
+        btnMinus.addEventListener("click", () => awardPoint(team.id, -1));
+
+        const scoreSpan = document.createElement("span");
+        scoreSpan.className = "w-8 text-center text-base font-bold font-mono tabular-nums text-[var(--foreground)]";
+        scoreSpan.textContent = team.score;
+
+        const btnPlus = document.createElement("button");
+        btnPlus.type = "button";
+        btnPlus.textContent = "+";
+        btnPlus.ariaLabel = `Sumar punto a ${team.name}`;
+        btnPlus.className = "w-7 h-7 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-bold cursor-pointer";
+        btnPlus.addEventListener("click", () => awardPoint(team.id, 1));
+
+        controls.appendChild(btnMinus);
+        controls.appendChild(scoreSpan);
+        controls.appendChild(btnPlus);
+
+        card.appendChild(nameWrap);
+        card.appendChild(controls);
+        scoreboardList.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      historyCount.textContent = state.history.length;
+      if (state.history.length === 0) {
+        historyList.innerHTML = '<li class="italic">Aún no se han jugado preguntas.</li>';
+        return;
+      }
+      historyList.innerHTML = "";
+      state.history.slice(0, 12).forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "truncate";
+        li.textContent = `${state.history.length - idx}. [${item.category}] ${item.q}`;
+        historyList.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // --- Eventos de Configuración ---
+    btnAddTeamSetup.addEventListener("click", () => {
+      if (state.teams.length < 8) {
+        const num = state.teams.length + 1;
+        const letter = String.fromCharCode(64 + num);
+        state.teams.push({ id: state.nextTeamId++, name: `Equipo ${letter}`, score: 0 });
+        renderSetupTeams();
+      }
+    });
+
+    document.querySelectorAll('input[name="limit-mode"]').forEach(radio => {
+      radio.addEventListener("change", (e) => {
+        state.limitMode = e.target.value;
+        perCatWrap.classList.toggle("hidden", state.limitMode !== "per-category");
+        perCatWrap.classList.toggle("flex", state.limitMode === "per-category");
+        totalWrap.classList.toggle("hidden", state.limitMode !== "total");
+        totalWrap.classList.toggle("flex", state.limitMode === "total");
+        updateSetupSummary();
+      });
+    });
+
+    inputMaxPerCat.addEventListener("input", () => {
+      const val = parseInt(inputMaxPerCat.value, 10);
+      state.maxPerCategory = Number.isFinite(val) && val > 0 ? val : 1;
+      updateSetupSummary();
+    });
+
+    inputMaxTotal.addEventListener("input", () => {
+      const val = parseInt(inputMaxTotal.value, 10);
+      state.maxTotal = Number.isFinite(val) && val > 0 ? val : 1;
+      updateSetupSummary();
+    });
+
+    btnToggleAllCats.addEventListener("click", () => {
+      state.activeCategories = Object.keys(questionBank);
+      renderSetupCategories();
+      updateSetupSummary();
+    });
+
+    btnStartGame.addEventListener("click", () => startRound(true));
+    btnOpenSetup.addEventListener("click", () => {
+      gameView.classList.add("hidden");
+      setupView.classList.remove("hidden");
+      renderSetupTeams();
+      renderSetupCategories();
+      updateSetupSummary();
+    });
+
+    // --- Eventos de Juego ---
+    btnRandomAny.addEventListener("click", () => drawQuestion(null));
+    btnShowAnswer.addEventListener("click", revealAnswer);
+    btnNextSameCat.addEventListener("click", () => {
+      if (state.currentQuestion) {
+        drawQuestion(state.currentQuestion.category);
+      }
+    });
+
+    btnResetScores.addEventListener("click", () => {
+      state.teams.forEach(t => { t.score = 0; });
+      renderScoreboard();
+    });
+
+    btnPlayAgainSame.addEventListener("click", () => startRound(true));
+    btnBackToSetup.addEventListener("click", () => {
+      gameView.classList.add("hidden");
+      setupView.classList.remove("hidden");
+    });
+
+    // --- Modal Añadir Pregunta ---
+    function populateCatSelect() {
+      newQCat.innerHTML = "";
+      Object.keys(questionBank).forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        newQCat.appendChild(opt);
+      });
+    }
+
+    btnOpenAddModal.addEventListener("click", () => {
+      populateCatSelect();
+      modalAdd.classList.remove("hidden");
+      newQText.focus();
+    });
+
+    function closeModal() {
+      modalAdd.classList.add("hidden");
+      formAddQuestion.reset();
+    }
+
+    btnCloseModal.addEventListener("click", closeModal);
+    btnCancelModal.addEventListener("click", closeModal);
+
+    formAddQuestion.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cat = newQCat.value;
+      const q = newQText.value.trim();
+      const a = newQAnswer.value.trim();
+      if (!cat || !q || !a) return;
+
+      const newId = `${cat}__custom_${Date.now()}`;
+      questionBank[cat].push({ id: newId, category: cat, q, a });
+      closeModal();
+
+      if (!setupView.classList.contains("hidden")) {
+        renderSetupCategories();
+        updateSetupSummary();
+      } else {
+        renderCategoryButtons();
+      }
+    });
+
+    // --- Inicialización ---
+    renderSetupTeams();
+    renderSetupCategories();
+    updateSetupSummary();
+  </script>
+</body>
+</html>
